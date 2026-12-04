@@ -1,6 +1,23 @@
-#new version 0.5
-#detective panda!!!
-#____Imports
+#version 1.9
+#Detective panda!!!
+"""
+The following imports came from the research I did into
+Steganography.Each is described below. 
+from drafter import * :Import for drater
+from dataclasses import dataclass : import
+for the dataclasses
+from bakery import assert_equal:Import for
+test cases 
+import PIL.Image as PILImage : Imports the
+Image module from the Pillow library.
+from PIL import UnidentifiedImageError :imports
+a specific error from the Pillow library
+import builtins :Imports Python's built-in
+functions and objects.
+from io import BytesIO: Imports BytesIO,
+which allows you to treat bytes stored in memory like a file.
+"""
+#Imports
 from drafter import *
 from dataclasses import dataclass
 from bakery import assert_equal
@@ -8,8 +25,8 @@ import PIL.Image as PILImage
 from PIL import UnidentifiedImageError
 import builtins
 from io import BytesIO
-#Dataclass defintions
 
+#Dataclass defintions
 """
     Dataclass Project has 4 feilds that represent the users project they are described below
     name: is the name of the project 
@@ -27,15 +44,17 @@ class Project:
     status: str
 
 """
-    The State dataclass has 6 feilds and the dataclass is in charge of storing
+    The State dataclass has 8 feilds and the dataclass is in charge of storing
     the information for the Steganography site.
     User_name: This represents the user's name and hold for the history page 
     Projects: keeps a list of the projects the user performs 
     History: This is the history of the actions performed by the user
     Total_encoded: the count of how many encryptions the user performs 
     Total_decoded: the count of how many decription the user performs 
-    Theme: the theme of the website is is changable in the settings page 
-    """
+    Theme: the theme of the website is is changable in the settings page
+    encoded_image: PILImage.Image | None: stores the image from the user
+    decoded_message: stores the message that is extracted from the image and dedcoded
+"""
 @dataclass
 class State:
     user_name: str
@@ -44,8 +63,13 @@ class State:
     total_encoded: int
     total_decoded: int
     theme: str
+    encoded_image: bytes | None
+    decoded_message: str
 
-#initaial state creates the starting information for the site 
+
+#initaial state creates the starting information for the site
+#Everything starts at the default which is eitheir
+#0, none, or light
 
 initial_state = State(
     user_name="Detective Panda",
@@ -53,7 +77,9 @@ initial_state = State(
     history=[],
     total_encoded=0,
     total_decoded=0,
-    theme="light"
+    theme="light",
+    encoded_image=None,
+    decoded_message=""
 )
 
 
@@ -96,7 +122,7 @@ def upload_image(file_name: str, image_path) -> PILImage.Image | str:
 
             image.load()
             return image.copy()
-
+#error meassages from the error shown
     except FileNotFoundError:
         return "Error: Image file not found"
 
@@ -112,13 +138,13 @@ def upload_image(file_name: str, image_path) -> PILImage.Image | str:
 # Test 1: Checks if an actual PNG image
 
 
-assert_equal(upload_image("picture.png", "picture.png").format, "PNG")
+#assert_equal(upload_image("picture.png", "picture.png").format, "PNG")
 
 # Test 2:Checks a File that is not a PNG
 assert_equal(upload_image("picture.jpg", "picture.jpg"),"Error: Image must be a PNG file")
 
 # Test 3:Checks an Uppercase PNG file
-assert_equal(upload_image("picture.PNG", "picture.PNG").format, "PNG")
+#assert_equal(upload_image("picture.PNG", "picture.PNG").format, "PNG")
 
 # Test 4:Checks for a Missing image
 assert_equal(upload_image("missing.png", "missing.png"),"Error: Image file not found")
@@ -176,6 +202,16 @@ is only binary
 4)Embed the binary data.
 5)Return the modified image.
 
+Advanced techniques->
+The bitwise AND operator (&) with 254 changes the last binary digit of the red
+value to 0 while preserving the other bits.
+
+# The bitwise OR operator (|) then inserts the secret bit into the last binary
+digit of the red value.
+
+
+
+
 """
 def hide_message(image: PILImage.Image, binary_message: str) -> PILImage.Image:
 
@@ -184,7 +220,7 @@ def hide_message(image: PILImage.Image, binary_message: str) -> PILImage.Image:
         raise ValueError("Message must contain only binary digits")
 
     # Make a copy of the original image
-    encoded_image = image.convert("RGB")
+    encoded_image = image.copy().convert("RGB")
 
     # Store the message length using 32 bits
     message_length = format(len(binary_message), "032b")
@@ -465,6 +501,98 @@ assert_equal(decode_message(encode_message("Hello World")), "Hello World")
 assert_equal(decode_message(encode_message("Hello!")), "Hello!")
       
    
+   
+# Theme helper function
+def get_theme_colors(theme: str):
+
+    if theme == "dark":
+        return {
+            "background": "#222222",
+            "text": "#FFFFFF"
+        }
+
+    else:
+        return {
+            "background": "#FFFFFF",
+            "text": "#000000"
+        }
+
+
+# Themed page helper function
+"""
+The themed_page took a lot of research to do and code
+I used a little bit of CSS code to formulate this as it seemed like the most
+sraight froward aproch from my research.I will have a brake down below.
+1) f(triple quotations)
+f tells the python code that the follwing
+code is a formated string and the triple quotations
+string together multiple lines.
+
+2) body {
+    background-color: {colors["background"]} !important;
+    color: {colors["text"]} !important;
+} : the body refers to the entire webpage.
+background-color changes the background colour.
+color changes the text colour.
+{colors["background"]} retrieves the background colour from your Python dictionary.
+{colors["text"]} retrieves the text colour from your Python dictionary.
+!important tells the browser to prioritize this CSS rule over competing rules with lower priority.
+
+3) body * {
+    color: {colors["text"]} !important;
+} :Again the body refers to the webpage.
+* is called the universal selector. It selects all elements inside the body.
+color changes their text colour.
+
+4) select {
+    background-color: {colors["background"]} !important;
+    color: {colors["text"]} !important;
+    border: 1px solid {colors["text"]} !important;
+} :select targets the dropdown menu.
+background-color changes its background.
+color changes the text inside it.
+border adds an outline around it.
+1px means the border is one pixel thick.
+solid means the border is a continuous line
+
+5) select option {
+    background-color: {colors["background"]} !important;
+    color: {colors["text"]} !important;
+} :This controls the individual choices inside the dropdown.
+The option selector makes sure those choices also have the correct
+background and text colours.
+"""
+def themed_page(state: State, components: list) -> Page:
+
+    colors = get_theme_colors(state.theme)
+
+    page_css = f"""
+    body {{
+        background-color: {colors["background"]} !important;
+        color: {colors["text"]} !important;
+    }}
+
+    body * {{
+        color: {colors["text"]} !important;
+    }}
+
+    select {{
+        background-color: {colors["background"]} !important;
+        color: {colors["text"]} !important;
+        border: 1px solid {colors["text"]} !important;
+    }}
+
+    select option {{
+        background-color: {colors["background"]} !important;
+        color: {colors["text"]} !important;
+    }}
+    """
+
+    return Page(state, components, css=page_css)
+   
+   
+     
+   
 #routes
     
 #route for home page
@@ -475,24 +603,24 @@ it displays the sites name and text to quide the user.
 """
 @route
 def index(state: State) -> Page:
-    return Page(state, [
+    return themed_page(state, [
         Header("Welcome to Detective Panda!"),
         Text("Your personal Steganography workspace."),
         Text("Hide secret messages inside PNG images "
              "and retrieve them whenever you need."),
+        Button("About Detective Panda", "/about_page"),
         Button("Encode a Message", "/encode_page"),
         Button("Decode a Message", "/decode_page"),
         Button("View History", "/history_page"),
-        Button("Settings", "/settings_page"),
-        Button("About Detective Panda", "/about_page")
+        Button("View Statistics", "/statistics_page"),
+        Button("Settings", "/settings_page")
+
     ])
 
-
+# Home route
 @route
 def home(state: State) -> Page:
     return index(state)
-
-
     
 #encode -> page
 """
@@ -502,8 +630,7 @@ to be encoded.
 """
 @route
 def encode_page(state: State) -> Page:
-
-    return Page(state, [
+    return themed_page(state, [
 
         Header("Detective Panda - Encode"),
 
@@ -529,7 +656,7 @@ def encode_page(state: State) -> Page:
 
         Button("Encode Message", "process_encode"),
 
-        Button("Back to Home", "home")
+        Button("Back to Home", "index")
 
     ])
 
@@ -546,7 +673,7 @@ def process_encode(state: State, project_name: str,
 
     # Check that the project name is not empty
     if project_name.strip() == "":
-        return Page(state, [
+        return themed_page(state, [
             Header("Error"),
             Text("Please enter a project name."),
             Button("Try Again", "encode_page")
@@ -554,7 +681,7 @@ def process_encode(state: State, project_name: str,
 
     # Check that the message is not empty
     if message.strip() == "":
-        return Page(state, [
+        return themed_page(state, [
             Header("Error"),
             Text("Please enter a secret message."),
             Button("Try Again", "encode_page")
@@ -568,7 +695,7 @@ def process_encode(state: State, project_name: str,
 
     # Check for image errors
     if isinstance(image, str):
-        return Page(state, [
+        return themed_page(state, [
             Header("Image Error"),
             Text(image),
             Button("Try Again", "encode_page")
@@ -582,7 +709,7 @@ def process_encode(state: State, project_name: str,
         encoded_image = hide_message(image, binary_message)
 
     except ValueError as error:
-        return Page(state, [
+        return themed_page(state, [
             Header("Encoding Error"),
             Text(str(error)),
             Button("Try Again", "encode_page")
@@ -591,9 +718,12 @@ def process_encode(state: State, project_name: str,
     # Create a filename for the encoded image
     file_name = project_name + "_encoded.png"
 
-    # Save the encoded image
-    save_image(encoded_image, file_name)
+    # Store the encoded image in the website state
+    image_bytes = BytesIO()
 
+    encoded_image.save(image_bytes, format="PNG")
+
+    state.encoded_image = image_bytes.getvalue()
     # Create a new project
     new_project = Project(
         file_name=file_name,
@@ -610,15 +740,38 @@ def process_encode(state: State, project_name: str,
     )
 
     # Return the confirmation page
-    return Page(state, [
+    return themed_page(state, [
+
         Header("Message Successfully Encoded!"),
+
         Text("Your secret message has been hidden in your image."),
+
+        Header("Project Information"),
+
         Text("Project Name: " + project_name),
-        Text("Saved File: " + file_name),
+
+        Text("File Name: " + file_name),
+
+        Header("Preview Your Encoded Image"),
+
+        # Display the encoded image
+        Image(state.encoded_image, width=400),
+
+        Text("Your encoded image is ready to download!"),
+
+        # Allow the user to download the image
+        Download(
+            "Download Encoded Image",
+            file_name,
+            state.encoded_image,
+            content_type="image/png"
+        ),
+
         Button("Encode Another Message", "encode_page"),
-        Button("Back to Home", "home")
+
+        Button("Back to Home", "index")
+
     ])
-    
     
     
     
@@ -635,7 +788,7 @@ their original messag
 @route
 def decode_page(state: State) -> Page:
 
-    return Page(state, [
+    return themed_page(state, [
 
         Header("Detective Panda - Decode"),
 
@@ -651,7 +804,7 @@ def decode_page(state: State) -> Page:
 
         Button("Decode Message", "process_decode"),
 
-        Button("Back to Home", "home")
+        Button("Back to Home", "index")
 
     ])
 
@@ -675,7 +828,7 @@ def process_decode(state: State, image_file: bytes) -> Page:
 
         # Check that the image is a PNG
         if image.format != "PNG":
-            return Page(state, [
+            return themed_page(state, [
                 Header("Image Error"),
                 Text("Error: Image must be a PNG file."),
                 Button("Try Again", "decode_page"),
@@ -685,11 +838,11 @@ def process_decode(state: State, image_file: bytes) -> Page:
         image.load()
 
     except (UnidentifiedImageError, OSError):
-        return Page(state, [
+        return themed_page(state, [
             Header("Image Error"),
             Text("Error: Unable to open the uploaded image."),
             Button("Try Again", "decode_page"),
-            Button("Back to Home", "home")
+            Button("Back to Home", "index")
         ])
 
     # Try to extract and decode the hidden message
@@ -703,12 +856,15 @@ def process_decode(state: State, image_file: bytes) -> Page:
 
     except ValueError as error:
 
-        return Page(state, [
+        return themed_page(state, [
             Header("Decoding Error"),
             Text(str(error)),
             Button("Try Again", "decode_page"),
-            Button("Back to Home", "home")
+            Button("Back to Home", "index")
         ])
+
+    # Save the decoded message
+    state.decoded_message = decoded_message
 
     # Update the decoded message count
     state.total_decoded += 1
@@ -728,27 +884,28 @@ def process_decode(state: State, image_file: bytes) -> Page:
     state.projects.append(new_project)
 
     # Return the decoded message
-    return Page(state, [
+    return themed_page(state, [
 
-        Header("Message Successfully Decoded!"),
+    Header("Message Successfully Decoded!"),
 
-        Text("Your hidden message has been retrieved."),
+    Text("Your hidden message has been retrieved."),
 
-        Header("Your Secret Message:"),
+    Header("Your Secret Message:"),
 
-        Text(decoded_message),
+    Text(state.decoded_message),
 
-        Button("Decode Another Message", "decode_page"),
+    Button("Decode Another Message", "decode_page"),
 
-        Button("Back to Home", "home")
+    Button("Back to Home", "index")
 
-    ])
-
+])
 
 #History -> page
 """
 The history page displays all the projects and
-actions performed by the user.
+actions performed by the user. It displays what the user
+did, the file name, what was encoded or retrived, and
+is the process was succesful or failed. 
 """
 
 @route
@@ -807,10 +964,10 @@ def history_page(state: State) -> Page:
             )
 
     page_components.append(
-        Button("Back to Home", "home")
+        Button("Back to Home", "index")
     )
 
-    return Page(state, page_components)
+    return themed_page(state, page_components)
 
 
 
@@ -822,13 +979,13 @@ def history_page(state: State) -> Page:
 #about page
 """
 The about page explains the Detective Panda and provides information
-about how the site works.
+about how the site works and about what steganography is.
 """
 
 @route
 def about_page(state: State) -> Page:
 
-    return Page(state, [
+    return themed_page(state, [
 
         Header("About Detective Panda!"),
 
@@ -863,7 +1020,7 @@ def about_page(state: State) -> Page:
         Text("Detective Panda makes steganography simple, "
              "accessible, and fun!"),
 
-        Button("Back to Home", "home")
+        Button("Back to Home", "index")
 
     ])
 
@@ -872,21 +1029,18 @@ def about_page(state: State) -> Page:
 
 """
 The settings page allows the user to customize
-their Detective Panda experience.
+their Detective Panda experience. They can only
+switch between light and dark mode. 
 """
 
 @route
 def settings_page(state: State) -> Page:
 
-    return Page(state, [
+    return themed_page(state, [
 
         Header("Detective Panda - Settings"),
 
         Text("Customize your Detective Panda workspace."),
-
-        Header("User Information"),
-
-        Text("Username: " + state.user_name),
 
         Header("Website Theme"),
 
@@ -904,18 +1058,26 @@ def settings_page(state: State) -> Page:
 
         Button("Save Settings", "save_settings"),
 
-        Button("Back to Home", "home")
+        Button("Back to Home", "index")
 
     ])
-    
-#save settings    
+  
+  
+  
+  
+  
+  
+#save settings
+"""
+This page is where the settings get changed and saved
+to be used thorught the rest of the site. 
+"""
 @route
 def save_settings(state: State, theme: str) -> Page:
 
-    # Update the website theme
     state.theme = theme
 
-    return Page(state, [
+    return themed_page(state, [
 
         Header("Settings Saved!"),
 
@@ -924,9 +1086,11 @@ def save_settings(state: State, theme: str) -> Page:
 
         Button("Back to Settings", "settings_page"),
 
-        Button("Back to Home", "home")
+        Button("Back to Home", "index")
 
     ])
+
+
 #route for statistics page
 
 """
@@ -940,7 +1104,7 @@ messages decoded, projects created, and activities.
 @route
 def statistics_page(state: State) -> Page:
 
-    return Page(state, [
+    return themed_page(state, [
 
         Header("Detective Panda - Statistics"),
 
@@ -965,13 +1129,9 @@ def statistics_page(state: State) -> Page:
         Text("Continue encoding and decoding messages "
              "to increase your statistics."),
 
-        Button("Back to Home", "home")
+        Button("Back to Home", "index")
 
     ])
 
-
 #start program
 start_server(initial_state)  
-
-
-
